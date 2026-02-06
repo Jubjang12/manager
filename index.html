@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Phuket Nonnita System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #1a3c34; 
+            --gold: #b89a5b; 
+            --bg: #f4f7f6;
+            --white: #ffffff;
+        }
+        
+        body { 
+            font-family: 'Sarabun', sans-serif; background: var(--bg); 
+            margin: 0; padding: 0 0 50px 0; color: #333;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-header {
+            background: var(--primary);
+            padding: 40px 20px 30px;
+            text-align: center;
+            border-radius: 0 0 35px 35px;
+            box-shadow: 0 10px 25px rgba(26,60,52,0.2);
+            margin-bottom: 25px;
+        }
+        .app-header h1 { color: var(--white); margin: 10px 0 5px; font-size: 1.4rem; letter-spacing: 2px; }
+        .app-header p { color: var(--gold); margin: 0; font-size: 0.75rem; font-weight: 300; }
+
+        .container { padding: 0 15px; }
+
+        .worker-scroll {
+            display: flex; overflow-x: auto; gap: 10px; padding: 5px 0 15px;
+            scrollbar-width: none;
+        }
+        .worker-chip {
+            background: var(--white); border: 1.5px solid #eee; padding: 12px 25px;
+            border-radius: 50px; white-space: nowrap; font-weight: bold;
+            color: var(--primary); transition: 0.3s; flex: 0 0 auto;
+        }
+        .worker-chip.active { background: var(--primary); color: var(--white); border-color: var(--primary); box-shadow: 0 5px 15px rgba(26,60,52,0.2); }
+
+        .card { 
+            background: var(--white); padding: 20px; border-radius: 25px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 20px;
+        }
+
+        .input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        label { font-size: 0.75rem; color: #888; margin-bottom: 5px; display: block; padding-left: 5px; }
+        input { 
+            width: 100%; padding: 14px; border: 1.5px solid #f0f0f0; 
+            border-radius: 15px; font-size: 16px; box-sizing: border-box; background: #fafafa;
+        }
+        input:focus { border-color: var(--gold); background: #fff; outline: none; }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        th { font-size: 0.7rem; color: #bbb; text-align: center; padding: 10px; }
+        td { background: var(--white); padding: 15px 10px; text-align: center; border-radius: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+
+        .btn-check {
+            width: 48px; height: 48px; border-radius: 16px; border: 2px solid #f0f0f0;
+            background: #fff; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; margin: auto; cursor: pointer;
+        }
+        .btn-check.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .summary-title { font-weight: bold; color: var(--primary); margin-bottom: 15px; text-align: center; }
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .sum-item { background: #f9fbfb; padding: 15px; border-radius: 20px; text-align: center; border: 1px solid #f0f4f3; }
+        .sum-item small { font-size: 0.7rem; color: #999; }
+        .sum-item div { font-size: 1.2rem; font-weight: bold; color: var(--primary); margin-top: 5px; }
+
+        .btn-line {
+            background: #06c755; color: white; border: none; padding: 20px;
+            border-radius: 25px; width: 100%; font-size: 1.1rem; font-weight: bold;
+            margin-top: 20px; box-shadow: 0 10px 20px rgba(6,199,85,0.2); cursor: pointer;
+        }
+
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); }
+        .modal-content { background: var(--white); margin: 20% auto; padding: 30px; border-radius: 35px; width: 85%; max-width: 400px; box-sizing: border-box; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 25px; }
+        .btn-modal { flex: 1; padding: 15px; border-radius: 15px; border: none; font-weight: bold; font-size: 1rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="app-header">
+    <div style="font-size: 3rem;">🐰</div>
+    <h1>PHUKET NONNITA</h1>
+    <p>MANAGEMENT SYSTEM • นอนนี่ต๊ะ</p>
+</div>
+
+<div class="container">
+    <label>🌿 เลือกรายชื่อพนักงาน</label>
+    <div id="workerList" class="worker-scroll"></div>
+    
+    <div class="card" style="padding: 10px 20px;">
+        <input type="text" id="newName" placeholder="+ เพิ่มพนักงานใหม่ (พิมพ์ชื่อแล้วกด Enter)" style="border:none; background:transparent;" onkeypress="if(event.key==='Enter') addWorker()">
+    </div>
+
+    <div id="mainUI" style="display:none;">
+        <div class="card">
+            <div class="input-group">
+                <div><label>ค่าแรง/วัน</label><input type="number" id="wage" oninput="updateDB()" placeholder="0"></div>
+                <div><label>ประกันสังคม</label><input type="number" id="social" oninput="updateDB()" placeholder="0"></div>
+                <div><label>ยอดยกมา</label><input type="number" id="carry" oninput="updateDB()" placeholder="0"></div>
+                <div><label>โบนัส/เบิกพิเศษ</label><input type="number" id="bonus" oninput="updateDB()" placeholder="0"></div>
+            </div>
+        </div>
+
+        <table>
+            <thead><tr><th>วันที่</th><th>เข้างาน</th><th>ยอดเบิก/โน้ต</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+
+        <div class="card">
+            <div class="summary-title">📊 สรุปยอดสั่งจ่ายเดือนนี้</div>
+            <div class="summary-grid">
+                <div class="sum-item"><small>รายได้รวม</small><div id="sEarn">0</div></div>
+                <div class="sum-item"><small>เบิกรวม</small><div id="sDraw" style="color:#e67e22">0</div></div>
+                <div class="sum-item"><small>ยอดยกมา</small><div id="sCarry">0</div></div>
+                <div class="sum-item" style="background:var(--primary); color:white;"><small style="color:#aab">สุทธิ</small><div id="sFinal" style="color:white">0</div></div>
+            </div>
+            <button class="btn-line" onclick="shareLine()">🟢 ส่งสรุปเข้า LINE</button>
+            <button onclick="deleteCurrentWorker()" style="background:none; border:none; color:red; width:100%; margin-top:15px; font-size:0.8rem; text-decoration:underline;">ลบรายชื่อพนักงานคนนี้</button>
+        </div>
+    </div>
+</div>
+
+<div id="dayModal" class="modal">
+    <div class="modal-content">
+        <h3 style="margin:0 0 20px; color:var(--primary); text-align:center;">📝 บันทึกรายวัน</h3>
+        <label>ยอดเงินเบิก (บาท)</label>
+        <input type="number" id="mAmt" placeholder="0">
+        <label style="margin-top:15px">บันทึกช่วยจำ</label>
+        <input type="text" id="mNote" placeholder="เช่น ค่าข้าว, ลาป่วย...">
+        <div class="modal-btns">
+            <button class="btn-modal" onclick="closeModal()">ปิด</button>
+            <button class="btn-modal" style="background:var(--primary); color:white;" onclick="saveDay()">บันทึก</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let activeW = "";
+    let data = { name: "", wage: 0, social: 0, carry: 0, bonus: 0, days: {} };
+    let editDay = 0;
+
+    function addWorker() {
+        const input = document.getElementById('newName');
+        const name = input.value.trim();
+        if (!name) return;
+        activeW = name;
+        data = { name: activeW, wage: 0, social: 0, carry: 0, bonus: 0, days: {} };
+        input.value = "";
+        save(); refresh();
+    }
+
+    function selectW(name) {
+        activeW = name;
+        const raw = localStorage.getItem('non_v3_' + name);
+        data = raw ? JSON.parse(raw) : { name: name, wage: 0, social: 0, carry: 0, bonus: 0, days: {} };
+        refresh();
+    }
+
+    function refresh() {
+        if (!activeW) {
+            document.getElementById('mainUI').style.display = 'none';
+        } else {
+            document.getElementById('mainUI').style.display = 'block';
+            document.getElementById('wage').value = data.wage || "";
+            document.getElementById('social').value = data.social || "";
+            document.getElementById('carry').value = data.carry || "";
+            document.getElementById('bonus').value = data.bonus || "";
+        }
+        renderChips(); renderTable();
+    }
+
+    function renderChips() {
+        const container = document.getElementById('workerList');
+        container.innerHTML = "";
+        let found = false;
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith('non_v3_')) {
+                found = true;
+                const n = key.replace('non_v3_', '');
+                const chip = document.createElement('div');
+                chip.className = `worker-chip ${n === activeW ? 'active' : ''}`;
+                chip.innerText = '🌿 ' + n;
+                chip.onclick = () => selectW(n);
+                container.appendChild(chip);
+            }
+        }
+        if(!found) container.innerHTML = "<small style='color:#ccc'>ยังไม่มีรายชื่อ</small>";
+    }
+
+    function renderTable() {
+        const body = document.getElementById('tableBody');
+        body.innerHTML = "";
+        let wDays = 0, draw = 0;
+        for (let i = 1; i <= 31; i++) {
+            if (!data.days[i]) data.days[i] = { work: false, amt: 0, note: "" };
+            const d = data.days[i];
+            if (d.work) wDays++;
+            draw += (parseFloat(d.amt) || 0);
+            
+            body.innerHTML += `<tr>
+                <td><b>${i}</b></td>
+                <td><button class="btn-check ${d.work?'active':''}" onclick="toggle(${i})">${d.work?'✓':''}</button></td>
+                <td style="text-align:left; padding-left:15px" onclick="openModal(${i})">
+                    <div style="font-weight:bold; color:${d.amt>0?'#e67e22':'#ccc'}">${d.amt>0?'฿'+d.amt:'-'}</div>
+                    <div style="font-size:0.7rem; color:#aaa">${d.note || '...'}</div>
+                </td>
+            </tr>`;
+        }
+        
+        const wagePerDay = parseFloat(data.wage) || 0;
+        const socialVal = parseFloat(data.social) || 0;
+        const carryVal = parseFloat(data.carry) || 0;
+        const bonusVal = parseFloat(data.bonus) || 0;
+
+        const earned = wDays * wagePerDay;
+        const totalWithdraw = draw + bonusVal + socialVal;
+        const final = (earned + carryVal) - totalWithdraw;
+
+        document.getElementById('sEarn').innerText = earned.toLocaleString();
+        document.getElementById('sDraw').innerText = totalWithdraw.toLocaleString();
+        document.getElementById('sCarry').innerText = carryVal.toLocaleString();
+        document.getElementById('sFinal').innerText = final.toLocaleString();
+    }
+
+    function toggle(day) {
+        if(!activeW) return;
+        data.days[day].work = !data.days[day].work;
+        save(); renderTable();
+    }
+
+    function openModal(day) {
+        if(!activeW) return;
+        editDay = day;
+        document.getElementById('mAmt').value = data.days[day].amt || "";
+        document.getElementById('mNote').value = data.days[day].note || "";
+        document.getElementById('dayModal').style.display = 'block';
+    }
+
+    function saveDay() {
+        const amt = document.getElementById('mAmt').value;
+        data.days[editDay].amt = amt === "" ? 0 : parseFloat(amt);
+        data.days[editDay].note = document.getElementById('mNote').value;
+        closeModal(); save(); renderTable();
+    }
+
+    function closeModal() { document.getElementById('dayModal').style.display = 'none'; }
+
+    function updateDB() {
+        if(!activeW) return;
+        data.wage = document.getElementById('wage').value;
+        data.social = document.getElementById('social').value;
+        data.carry = document.getElementById('carry').value;
+        data.bonus = document.getElementById('bonus').value;
+        save(); renderTable();
+    }
+
+    function save() { 
+        if(activeW) localStorage.setItem('non_v3_' + activeW, JSON.stringify(data)); 
+    }
+
+    function deleteCurrentWorker() {
+        if(confirm(`ต้องการลบพนักงานชื่อ "${activeW}" ใช่ไหม?`)) {
+            localStorage.removeItem('non_v3_' + activeW);
+            activeW = "";
+            refresh();
+        }
+    }
+    
+    function shareLine() {
+        if(!activeW) return;
+        let wDays = 0, draw = 0;
+        Object.values(data.days).forEach(d => { if(d.work) wDays++; draw += (parseFloat(d.amt)||0); });
+        
+        const wage = parseFloat(data.wage) || 0;
+        const social = parseFloat(data.social) || 0;
+        const carry = parseFloat(data.carry) || 0;
+        const bonus = parseFloat(data.bonus) || 0;
+        
+        const earned = wDays * wage;
+        const totalDraw = draw + bonus + social;
+        const final = (earned + carry) - totalDraw;
+
+        const msg = `🏨 Phuket Nonnita Account\n━━━━━━━━━━━━━━\n👤 พนักงาน: ${activeW}\n🗓 มางาน: ${wDays} วัน\n💰 รายได้: ${earned.toLocaleString()} บ.\n➕ ยกมา: ${carry.toLocaleString()} บ.\n➖ เบิก/ประกันสังคม: ${totalDraw.toLocaleString()} บ.\n━━━━━━━━━━━━━━\n✅ ยอดโอนสุทธิ: ${final.toLocaleString()} บ.`;
+        window.open("https://line.me/R/msg/text/?" + encodeURIComponent(msg));
+    }
+
+    window.onload = renderChips;
+</script>
+</body>
+</html>
